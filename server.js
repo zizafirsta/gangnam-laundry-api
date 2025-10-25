@@ -16,7 +16,7 @@ let orders = []; // {id, userId, items, total_price, status, createdAt}
 let nextUserId = 1;
 let nextOrderId = 1;
 
-// --- Layanan Gangnam Laundry ---
+// --- Daftar layanan ---
 const services = [
   { id: 1, name: "Gangnam Express", price: 25000, description: "Cuci + Setrika kilat 4 jam", duration: "4 jam" },
   { id: 2, name: "Premium Setrika", price: 15000, description: "Setrika rapi untuk pakaian sehari-hari", duration: "1 jam" },
@@ -44,11 +44,12 @@ function authMiddleware(req, res, next) {
   }
 }
 
-// --- Endpoint ---
+// --- Endpoint dasar ---
 app.get("/", (req, res) => {
-  res.send("Welcome to Gangnam Laundry API 👕");
+  res.send("👕 Welcome to Gangnam Laundry API – running on Railway!");
 });
 
+// --- Layanan ---
 app.get("/services", (req, res) => {
   res.json(services);
 });
@@ -56,8 +57,12 @@ app.get("/services", (req, res) => {
 // --- Auth ---
 app.post("/auth/register", async (req, res) => {
   const { name, email, password } = req.body;
-  if (!name || !email || !password) return res.status(400).json({ msg: "All fields required" });
-  if (users.find(u => u.email === email)) return res.status(400).json({ msg: "Email already exists" });
+  if (!name || !email || !password)
+    return res.status(400).json({ msg: "All fields required" });
+
+  if (users.find(u => u.email === email))
+    return res.status(400).json({ msg: "Email already exists" });
+
   const passwordHash = await bcrypt.hash(password, 10);
   const user = { id: nextUserId++, name, email, passwordHash };
   users.push(user);
@@ -70,15 +75,20 @@ app.post("/auth/login", async (req, res) => {
   if (!user) return res.status(400).json({ msg: "Invalid credentials" });
   const match = await bcrypt.compare(password, user.passwordHash);
   if (!match) return res.status(400).json({ msg: "Invalid credentials" });
-  const token = jwt.sign({ id: user.id, name: user.name, email: user.email }, JWT_SECRET, { expiresIn: "7d" });
+  const token = jwt.sign(
+    { id: user.id, name: user.name, email: user.email },
+    JWT_SECRET,
+    { expiresIn: "7d" }
+  );
   res.json({ token });
 });
 
 // --- Orders ---
 app.post("/orders", authMiddleware, (req, res) => {
   const { items } = req.body; // items = [{serviceId, qty}]
-  if (!items || !Array.isArray(items) || items.length === 0) return res.status(400).json({ msg: "Items required" });
-  
+  if (!items || !Array.isArray(items) || items.length === 0)
+    return res.status(400).json({ msg: "Items required" });
+
   let total_price = 0;
   const orderItems = items.map(i => {
     const service = services.find(s => s.id === i.serviceId);
@@ -108,5 +118,5 @@ app.get("/orders/:id", authMiddleware, (req, res) => {
 });
 
 // --- Jalankan server ---
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, "0.0.0.0", () => console.log(`🚀 Server running on port ${PORT}`));
